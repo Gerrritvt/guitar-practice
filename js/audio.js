@@ -37,21 +37,95 @@ export function toPerf(t) {
   return performance.now() + (t - c.currentTime + (c.outputLatency || c.baseLatency || 0)) * 1000;
 }
 
-/** Een korte houten tik; accent klinkt hoger. Geeft een functie om hem te annuleren. */
+// --- Tikgeluiden ---------------------------------------------------------
+// Elk geluid is een stukje "aangeslagen materiaal": een paar uitstervende
+// boventonen [verhouding, sterkte, uitsterftijd in s], een beetje aanslagruis
+// en een kleine kamer eromheen. Vooraf berekend, dus altijd exact op tijd.
+
+export const CLICK_SOUNDS = {
+  hout: {
+    name: 'Houtblok', tone: 660, accent: 880, attack: 0.0012,
+    modes: [[1, 1, 0.038], [2.03, 0.32, 0.018], [2.94, 0.16, 0.011], [4.7, 0.06, 0.006]],
+    noise: [0.16, 0.004, 0.25], room: 0.16,
+  },
+  stokken: {
+    name: 'Drumstokjes', tone: 1750, accent: 2150, attack: 0.0006,
+    modes: [[1, 1, 0.013], [1.52, 0.5, 0.01], [2.31, 0.28, 0.006]],
+    noise: [0.3, 0.003, 0.6], room: 0.22,
+  },
+  marimba: {
+    name: 'Marimba', tone: 440, accent: 659.26, attack: 0.002,
+    modes: [[1, 1, 0.13], [3.93, 0.22, 0.03], [9.2, 0.05, 0.008]],
+    noise: [0.05, 0.004, 0.2], room: 0.12,
+  },
+  shaker: {
+    name: 'Shaker', tone: 1, accent: 1.0001, attack: 0.007,
+    modes: [], noise: [1, 0.022, 0], band: 6200, room: 0.1,
+  },
+};
+
+const clickBuffers = new Map();
+let clickSound = 'hout';
+export function setClickSound(id) {
+  clickSound = CLICK_SOUNDS[id] ? id : 'hout';
+  // Meteen berekenen: tijdens het spelen zou dat de eerste tik vertragen.
+  for (const accent of [true, false]) clickBuffer(clickSound, accent);
+}
+
+function clickBuffer(id, accent) {
+  const key = `${id}${accent}`;
+  if (clickBuffers.has(key)) return clickBuffers.get(key);
+  const c = audio();
+  const sr = c.sampleRate;
+  const { tone, accent: high, attack, modes, noise, room, band } = CLICK_SOUNDS[id];
+  const f0 = accent ? high : tone;
+  const [noiseLevel, noiseDecay, bright] = noise;
+  const longest = Math.max(noiseDecay, ...modes.map((m) => m[2]));
+  const buf = c.createBuffer(1, Math.ceil(sr * (longest * 7 + 0.05)), sr);
+  const out = buf.getChannelData(0);
+  let low = 0;
+  // Resonantie voor geruis met een eigen kleur (de korrels in een shaker).
+  const w = band ? 2 * Math.sin((Math.PI * band) / sr) : 0;
+  let bp = 0;
+  let lp = 0;
+  for (let n = 0; n < out.length; n++) {
+    const t = n / sr;
+    let v = 0;
+    for (const [ratio, level, decay] of modes) v += level * Math.exp(-t / decay) * Math.sin(2 * Math.PI * f0 * ratio * t);
+    const white = Math.random() * 2 - 1;
+    low += 0.3 * (white - low);
+    let hiss = low * (1 - bright) * 3 + white * bright * 0.6;
+    if (band) {
+      lp += w * bp;
+      bp += w * (white - lp - 0.7 * bp);
+      hiss = bp;
+    }
+    v += noiseLevel * Math.exp(-t / noiseDecay) * hiss;
+    out[n] = v * (t < attack ? 0.5 - 0.5 * Math.cos((Math.PI * t) / attack) : 1);
+  }
+  // Drie vroege weerkaatsingen: haalt het 'computerpiepje' eraf.
+  for (const [delay, share] of [[0.0113, 1], [0.0177, 0.7], [0.0269, 0.45]]) {
+    const d = Math.round(delay * sr);
+    for (let n = out.length - 1; n >= d; n--) out[n] += room * share * out[n - d] * 0.8;
+  }
+  let peak = 0;
+  for (const v of out) peak = Math.max(peak, Math.abs(v));
+  const fade = sr * 0.01;
+  for (let n = 0; n < out.length; n++) out[n] *= ((accent ? 0.9 : 0.68) / peak) * Math.min(1, (out.length - n) / fade);
+  clickBuffers.set(key, buf);
+  return buf;
+}
+
+/** Een tik; accent (tel 1) klinkt hoger en iets luider. Geeft een functie om hem te annuleren. */
 export function click(when, accent = false, level = 1) {
   const c = audio();
-  const osc = c.createOscillator();
-  const env = c.createGain();
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(accent ? 2100 : 1400, when);
-  osc.frequency.exponentialRampToValueAtTime(accent ? 1500 : 950, when + 0.03);
-  env.gain.setValueAtTime(0, when);
-  env.gain.linearRampToValueAtTime(0.9 * level, when + 0.001);
-  env.gain.exponentialRampToValueAtTime(0.0008, when + 0.07);
-  osc.connect(env).connect(clickBus);
-  osc.start(when);
-  osc.stop(when + 0.08);
-  return () => { env.disconnect(); };
+  const src = c.createBufferSource();
+  const g = c.createGain();
+  src.buffer = clickBuffer(clickSound, accent);
+  g.gain.value = level;
+  src.connect(g).connect(clickBus);
+  src.start(when);
+  return () => { g.disconnect(); };
 }
 
 // --- Snaarklank (Karplus-Strong) -----------------------------------------

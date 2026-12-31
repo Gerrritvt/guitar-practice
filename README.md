@@ -7,14 +7,15 @@ Een webapp voor op je telefoon om nummers stuk voor stuk in te studeren.
 - **Nummer**: kies een stuk, druk op play, hoor vier tikken en speel mee. Het stuk
   herhaalt vanzelf, met opnieuw aftellen. Vertragen verandert de toonhoogte niet.
   Bron: een YouTube-link of een eigen audiobestand.
+- **Tabbladen**: elk nummer heeft een eigen tabblad met zijn eigen stukken, snelheid en trainer.
 - **Stukken** bewaren met een naam, het tempo dat al lukt, en overgangen oefenen.
 - **Tempotrainer**: na een paar rondes vanzelf een stapje sneller.
 - **Oefeningen**: tokkelpatronen en akkoordwissels in een minuut.
 - **Gereedschap**: stemapparaat en metronoom.
 - **Voortgang**: oefentijd per dag, tempo per stuk en scores.
 
-Alles wat je invoert staat alleen in de browser van je eigen telefoon. Wis je de
-browsergegevens van de site, dan ben je het kwijt.
+Alles wat je invoert blijft bewaard op je eigen telefoon, ook als die uit is geweest. Het
+staat nergens anders: wis je de browsergegevens van de site, dan ben je het kwijt.
 
 ## Online zetten met GitHub Pages
 

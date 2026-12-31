@@ -2,6 +2,10 @@
 // Gebruik: node tests/e2e.cjs   (vereist Playwright)
 const { chromium } = require('playwright');
 const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const { spawnSync } = require('child_process');
+const path = require('path');
 const { serve, testSong, recorder, onsets, fakeYouTube } = require('./helpers.cjs');
 
 const near = (a, b, tol, msg) => assert(Math.abs(a - b) <= tol, `${msg}: ${a?.toFixed?.(3)} i.p.v. ${b.toFixed(3)} (±${tol})`);
@@ -17,6 +21,10 @@ let failed = 0;
   const queue = [];
   const test = (name, opts, fn) => { if (!only || name.includes(only)) queue.push(() => run(name, opts, fn)); };
   async function run(name, opts, fn) {
+    if (opts.own) { // regelt zelf een browser
+      try { await fn(); console.log(`ok    ${name}`); } catch (e) { failed++; console.log(`FOUT  ${name}\n      ${e.message}`); }
+      return;
+    }
     const ctx = await browser.newContext({ viewport: { width: 412, height: 780 }, hasTouch: true, isMobile: true, serviceWorkers: 'block', permissions: ['microphone'] });
     const page = await ctx.newPage();
     page.setDefaultTimeout(6000);
@@ -229,7 +237,88 @@ let failed = 0;
 
   test('link delen vanuit de YouTube-app', { query: '?title=Blackbird&text=https%3A%2F%2Fyoutu.be%2Fabcdefghijk%3Fsi%3Dx', state: song({ source: { type: 'yt', videoId: 'zzzzzzzzzzz' } }) }, async (page) => {
     await page.waitForSelector('#player:not([hidden])');
-    assert.equal(await text(page, '#songTitle'), 'Blackbird');
+    assert.match(await text(page, '#songTabs [aria-current=true]'), /Blackbird/);
+    assert.equal(await page.locator('#songTabs button').count(), 2, 'het oude nummer blijft als tabblad staan');
+  });
+
+  test('tabbladen: elk nummer houdt zijn eigen stuk, snelheid en trainer', { state: song({ sections: [{ id: 'x', name: 'Intro', start: 2, end: 4, bpm: 100, best: 0, history: [] }], activeSection: 'x' }, { trainer: { on: true, from: 0.5, step: 0.05, every: 5, goal: 1 } }) }, async (page) => {
+    await loadFile(page);
+    assert.equal(await page.isChecked('#trainerOn'), true, 'oude trainerinstelling blijft behouden');
+    await page.click('#ratePresets [data-rate="0.75"]');
+    await page.click('#newSong');
+    await page.fill('#ask input', 'Blackbird');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#chooser:not([hidden])');
+    await loadFile(page);
+    assert.equal(await text(page, '#rateOut'), '100%');
+    assert.equal(await page.isChecked('#trainerOn'), false);
+    assert.equal(await page.locator('#sections li').count(), 0);
+    await page.click('#songTabs button:first-child');
+    await page.waitForSelector('#player:not([hidden])');
+    assert.equal(await text(page, '#rateOut'), '75%');
+    assert.equal(await page.isChecked('#trainerOn'), true);
+    assert.match(await text(page, '#sections'), /Intro/);
+    await page.click('#songTabs [aria-current=true]');
+    assert.match(await text(page, '#songInfo'), /test\.wav/);
+    await page.click('#renameSong');
+    await page.fill('#ask input', 'Stairway');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#songTabs :text("Stairway")');
+    assert.match(await text(page, '#songTabs'), /Stairway.*Blackbird/);
+    // Wisselen tijdens het spelen stopt de muziek.
+    await page.click('#playButton');
+    await sleep(500);
+    await page.click('#songTabs button:last-child');
+    await page.waitForSelector('#player:not([hidden])');
+    assert.equal(await page.getAttribute('#playButton', 'aria-label'), 'Speel');
+  });
+
+  test('tikgeluiden: kiesbaar, met voorbeeld, scherp op tijd', {}, async (page) => {
+    await page.click('#settingsButton');
+    for (const id of ['stokken', 'marimba', 'shaker', 'hout']) {
+      await page.evaluate(() => { window.__rec.click.length = 0; });
+      await page.click(`#setSound [data-value=${id}]`);
+      await sleep(2300);
+      const clicks = await heard(page, 'click');
+      assert.equal(clicks.length, 4, `${id}: ${clicks.length} tikken`);
+      near(clicks[3].t - clicks[1].t, 0.9, id === 'shaker' ? 0.012 : 0.004, id);
+    }
+  });
+
+  test('telefoon uit en weer aan: nummers, stukken, tempo en bestand zijn er nog', { own: true }, async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitaar-'));
+    const opts = { viewport: { width: 412, height: 780 }, hasTouch: true, isMobile: true };
+    let ctx = await chromium.launchPersistentContext(dir, opts);
+    let page = ctx.pages()[0];
+    await page.goto(server.url);
+    await page.click('#newSong');
+    await page.fill('#ask input', 'Blackbird');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#chooser:not([hidden])');
+    await loadFile(page);
+    await page.click('#endMinus');
+    await page.click('#saveSection');
+    await page.fill('#ask input', 'Couplet');
+    await page.keyboard.press('Enter');
+    await page.click('#ratePresets [data-rate="0.75"]');
+    await page.click('#masterButton');
+    // Hard afsluiten, zoals een lege accu: de app krijgt geen kans om nog iets op te slaan.
+    // Chrome schrijft zelf om de paar seconden naar schijf, dus wat ouder is dan dat moet er nog zijn.
+    await sleep(Number(process.env.WACHT ?? 7000));
+    spawnSync('pkill', ['-9', '-f', dir]);
+    await sleep(500);
+    ctx = await chromium.launchPersistentContext(dir, opts);
+    page = ctx.pages()[0];
+    await page.goto(server.url);
+    await page.waitForSelector('#player:not([hidden])');
+    assert.match(await text(page, '#songTabs'), /Stairway to Heaven.*Blackbird/);
+    assert.match(await text(page, '#songTabs [aria-current=true]'), /Blackbird/);
+    assert.match(await text(page, '#sections'), /Couplet.*75%/);
+    assert.equal(await text(page, '#endTime'), '0:14,9');
+    await page.click('#songTabs button:first-child');
+    assert.equal(await page.locator('#sections li').count(), 5);
+    await ctx.close();
+    fs.rmSync(dir, { recursive: true });
   });
 
   test('tokkelen: aftelmaat, daarna het patroon, sneller na 4 maten', { state: song({}, { picking: { bpm: 200, ramp: true, rampEvery: 1, rampStep: 0, sound: true, pattern: 'knijpen', progression: 'dalend' } }) }, async (page) => {

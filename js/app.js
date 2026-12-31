@@ -6,6 +6,7 @@ import { initPicking, stopPicking } from './picking.js';
 import { initChanges, stopChanges } from './changes.js';
 import { initTools, stopMetronome, stopTuner } from './tools.js';
 import { renderProgress } from './progress.js';
+import { keepStorage } from './store.js';
 
 const TABS = ['nummer', 'oefeningen', 'gereedschap', 'voortgang'];
 
@@ -53,6 +54,7 @@ if (params.size) {
 }
 initSong();
 showTab();
+keepStorage();
 addEventListener('hashchange', showTab);
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

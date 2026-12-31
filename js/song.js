@@ -1,8 +1,8 @@
 // Scherm "Nummer": bron kiezen, stuk kiezen, vertragen, herhalen.
 
-import { $, $$, el, clamp, pct, fmtTime, stepper, choices, holdRepeat, toast, ask, confirmBox } from './ui.js';
+import { $, $$, el, svg, clamp, pct, fmtTime, stepper, choices, holdRepeat, toast, ask, confirmBox } from './ui.js';
 import { state, save, currentSong, newSong, uid, addTime, addRep, dayKey, putFile, getFile, deleteFile } from './store.js';
-import { setClickVolume, tapTempo } from './audio.js';
+import { CLICK_SOUNDS, click, now, setClickSound, setClickVolume, tapTempo, unlock } from './audio.js';
 import { FileSource, YouTubeSource, parseYouTube } from './sources.js';
 import { Looper, MIN_LOOP, nextRate } from './looper.js';
 import { Timeline } from './timeline.js';
@@ -19,7 +19,7 @@ const duration = () => source?.duration || song.duration || song.loop.end;
 
 const looper = new Looper(() => ({
   loop: song.loop, rate: song.rate, bpm: bpm(),
-  countBeats: state.settings.countBeats, countEvery: state.settings.countEvery, trainer: state.trainer,
+  countBeats: state.settings.countBeats, countEvery: state.settings.countEvery, trainer: song.trainer,
 }));
 
 const timeline = new Timeline({
@@ -52,7 +52,7 @@ export function openSong(id) {
   song = currentSong();
   cursor = null;
   save();
-  $('#songTitle').textContent = song.title;
+  renderTabs();
   renderAll();
   if (song.source) openSource();
   else showChooser();
@@ -199,7 +199,7 @@ function renderStatus() {
     return;
   }
   delete box.dataset.n;
-  const t = state.trainer;
+  const t = song.trainer;
   let text = `${section()?.name ?? 'Eigen stuk'}, ${fmtTime(song.loop.end - song.loop.start)}`;
   if (looper.phase === 'loading') text = 'Even laden…';
   if (looper.phase === 'listening') text = fmtTime(position());
@@ -319,14 +319,24 @@ function openSectionMenu(s) {
   $('#sectionDialog').showModal();
 }
 
-function openSongs() {
-  $('#songList').replaceChildren(...state.songs.map((s) => el('li', {},
-    el('button', {
-      type: 'button', 'aria-current': String(s.id === song.id),
-      onclick: () => { $('#songsDialog').close(); if (s.id !== song.id) openSong(s.id); },
-    }, s.title, el('small', {}, s.source ? (s.source.type === 'yt' ? 'YouTube' : s.source.name) : 'Nog geen muziek gekozen')))));
-  $('#currentHead').textContent = song.title;
-  $('#songsDialog').showModal();
+/** Eén tabblad per nummer. Tik op het open tabblad voor het menu van dat nummer. */
+function renderTabs() {
+  $('#songTabs').replaceChildren(...state.songs.map((s) => {
+    const active = s.id === song.id;
+    return el('button', {
+      type: 'button', 'aria-current': String(active), ...(active ? { 'aria-haspopup': 'dialog' } : {}),
+      onclick: () => (active ? openSongMenu() : openSong(s.id)),
+    }, el('span', {}, s.title), active ? svg('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' }, svg('path', { d: 'M4 6l4 4 4-4' })) : null);
+  }));
+  const strip = $('#songTabs');
+  const tab = $('[aria-current=true]', strip);
+  strip.scrollTo({ left: tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2 });
+}
+
+function openSongMenu() {
+  $('#songHead').textContent = song.title;
+  $('#songInfo').textContent = !song.source ? 'Nog geen muziek gekozen' : song.source.type === 'yt' ? 'Speelt van YouTube' : `Speelt van je telefoon: ${song.source.name}`;
+  $('#songDialog').showModal();
 }
 
 export function stopSong() {
@@ -415,25 +425,24 @@ export function initSong() {
     renderAll();
   });
 
-  // Tempotrainer
-  const tr = state.trainer;
-  const renderTrainer = () => { $('#trainerOn').checked = tr.on; $('#trainerFields').hidden = !tr.on; };
+  // Tempotrainer (per nummer)
+  const renderTrainer = () => { $('#trainerOn').checked = song.trainer.on; $('#trainerFields').hidden = !song.trainer.on; };
+  refreshers.push(renderTrainer);
   on('#trainerOn', (e) => {
-    tr.on = e.target.checked;
-    if (tr.on) setRate(tr.from);
+    song.trainer.on = e.target.checked;
+    if (song.trainer.on) setRate(song.trainer.from);
     looper.stepReps = 0;
     renderTrainer();
     renderStatus();
     save();
   }, 'change');
   const trField = (sel, key, step, min, max, format, after) => refreshers.push(stepper($(sel), {
-    step, min, max, format, get: () => tr[key], set: (v) => { tr[key] = v; after?.(v); renderStatus(); save(); },
+    step, min, max, format, get: () => song.trainer[key], set: (v) => { song.trainer[key] = v; after?.(v); renderStatus(); save(); },
   }));
   trField('#trFrom', 'from', 0.05, 0.25, 0.95, pct, (v) => setRate(v));
   trField('#trStep', 'step', 0.05, 0.05, 0.25, (v) => `+${pct(v)}`);
   trField('#trEvery', 'every', 1, 1, 20, (v) => (v === 1 ? '1 ronde' : `${v} rondes`));
   trField('#trGoal', 'goal', 0.05, 0.3, 1, pct);
-  renderTrainer();
 
   // Tempo van het stuk
   const setBpm = (v) => {
@@ -455,9 +464,8 @@ export function initSong() {
   });
 
   // Nummers
-  on('#songButton', openSongs);
   on('#newSong', async () => {
-    $('#songsDialog').close();
+    stopSong();
     const title = await ask('Welk nummer wil je oefenen?', '', 'Voeg toe');
     if (!title) return;
     const s = newSong(title);
@@ -465,18 +473,19 @@ export function initSong() {
     openSong(s.id);
   });
   on('#renameSong', async () => {
-    $('#songsDialog').close();
+    $('#songDialog').close();
     const title = await ask('Naam van het nummer', song.title);
-    if (title) { song.title = title; $('#songTitle').textContent = title; save(); }
+    if (title) { song.title = title; renderTabs(); save(); }
   });
-  on('#changeSource', () => { $('#songsDialog').close(); looper.setSource(null); source = null; showChooser(); });
+  on('#changeSource', () => { $('#songDialog').close(); looper.setSource(null); source = null; showChooser(); });
   on('#deleteSong', async () => {
-    $('#songsDialog').close();
+    $('#songDialog').close();
     if (!await confirmBox(`‘${song.title}’ verwijderen?`, 'Ook de stukken en genoteerde tempo’s van dit nummer verdwijnen.', 'Verwijder')) return;
     await dropOldFile();
+    const at = state.songs.indexOf(song);
     state.songs = state.songs.filter((s) => s !== song);
     if (!state.songs.length) state.songs.push(newSong('Nieuw nummer'));
-    openSong(state.songs[0].id);
+    openSong(state.songs[Math.max(0, at - 1)].id);
   });
 
   // Instellingen
@@ -488,6 +497,23 @@ export function initSong() {
   $('#setVolume').value = st.clickVolume;
   on('#setVolume', (e) => { st.clickVolume = Number(e.target.value); setClickVolume(st.clickVolume); save(); }, 'input');
   setClickVolume(st.clickVolume);
+  setClickSound(st.clickSound);
+  $('#setSound').replaceChildren(...Object.entries(CLICK_SOUNDS).map(([id, s]) => el('button', { type: 'button', 'data-value': id }, s.name)));
+  let preview = [];
+  choices($('#setSound'), {
+    get: () => st.clickSound,
+    set: async (v) => {
+      st.clickSound = v;
+      setClickSound(v);
+      save();
+      // Laat meteen horen hoe het aftellen klinkt.
+      if (looper.active) return;
+      preview.forEach((cancel) => cancel());
+      await unlock();
+      const t0 = now() + 0.05;
+      preview = [0, 1, 2, 3].map((i) => click(t0 + i * 0.45, i === 0));
+    },
+  });
   stepper($('#setOffset'), {
     get: () => st.ytOffset, set: (v) => { st.ytOffset = v; save(); }, step: 20, min: -400, max: 400,
     format: (v) => (v === 0 ? 'normaal' : `${Math.abs(v)} ms ${v > 0 ? 'eerder' : 'later'}`),
