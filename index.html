@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#bfe0d0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b3a30" media="(prefers-color-scheme: dark)">
+<title>Gitaar oefenen</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+
+<main>
+  <!-- ============ Nummer ============ -->
+  <section id="view-nummer" class="view">
+    <header class="top">
+      <button type="button" id="songButton" class="song-button">
+        <span id="songTitle"></span>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+      </button>
+      <button type="button" id="settingsButton" class="icon-button" aria-label="Instellingen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>
+      </button>
+    </header>
+
+    <div id="video" class="video" hidden></div>
+    <p id="loading" class="loading" role="status" hidden></p>
+
+    <form id="chooser" class="chooser" hidden>
+      <p id="chooserError" class="error" role="alert" hidden></p>
+      <h2>Waar staat het nummer?</h2>
+      <label for="ytLink">Plak een YouTube-link</label>
+      <div class="join">
+        <input id="ytLink" type="text" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…">
+        <button type="submit" class="primary">Open</button>
+      </div>
+      <a id="ytSearch" class="textlink" target="_blank" rel="noopener">Zoek dit nummer op YouTube</a>
+      <div class="or"><span>of</span></div>
+      <label class="filebutton">
+        <input id="fileInput" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac">
+        Kies een audiobestand
+      </label>
+      <p class="hint">Een eigen bestand klinkt beter als je vertraagt en herhaalt precies op de tel. Het blijft op je telefoon.</p>
+      <button type="button" id="chooserCancel" class="quiet" hidden>Annuleer</button>
+    </form>
+
+    <div id="player" hidden>
+      <canvas id="overview" class="overview" aria-label="Hele nummer. Tik om naar een plek te gaan."></canvas>
+      <canvas id="zoom" class="zoom" aria-label="Gekozen stuk. Versleep de grepen om begin en einde te verzetten."></canvas>
+
+      <div class="speed">
+        <div class="nudge big">
+          <button type="button" class="step" id="rateMinus" aria-label="Langzamer">−</button>
+          <span class="reading"><output id="rateOut" class="num"></output><small>snelheid</small></span>
+          <button type="button" class="step" id="ratePlus" aria-label="Sneller">+</button>
+        </div>
+        <div class="presets" id="ratePresets">
+          <button type="button" data-rate="0.5">50</button>
+          <button type="button" data-rate="0.75">75</button>
+          <button type="button" data-rate="1">100</button>
+        </div>
+      </div>
+
+      <div class="edges">
+        <div class="edge">
+          <div class="nudge">
+            <button type="button" class="step" id="startMinus" aria-label="Begin eerder">−</button>
+            <output id="startTime" class="num"></output>
+            <button type="button" class="step" id="startPlus" aria-label="Begin later">+</button>
+          </div>
+          <button type="button" id="startHere">Begin hier</button>
+        </div>
+        <div class="edge">
+          <div class="nudge">
+            <button type="button" class="step" id="endMinus" aria-label="Einde eerder">−</button>
+            <output id="endTime" class="num"></output>
+            <button type="button" class="step" id="endPlus" aria-label="Einde later">+</button>
+          </div>
+          <button type="button" id="endHere">Einde hier</button>
+        </div>
+      </div>
+
+      <section class="block">
+        <div class="block-head">
+          <h2>Stukken</h2>
+          <button type="button" id="saveSection" class="quiet">Bewaar als nieuw</button>
+        </div>
+        <button type="button" id="updateSection" class="wide" hidden></button>
+        <ul id="sections" class="sections"></ul>
+        <p id="approxHint" class="hint" hidden>Tijden met ≈ zijn een schatting voor de albumversie. Schuif begin en einde goed en tik op ‘Bijwerken’.</p>
+      </section>
+
+      <section class="block">
+        <label class="switch">
+          <span><strong>Tempotrainer</strong><small>Gaat na een paar rondes vanzelf een stapje sneller</small></span>
+          <input type="checkbox" id="trainerOn" role="switch">
+        </label>
+        <div id="trainerFields" class="fields" hidden>
+          <div class="field"><span>Begin op</span><div class="stepper" id="trFrom" data-label="Begintempo"></div></div>
+          <div class="field"><span>Stap</span><div class="stepper" id="trStep" data-label="Stap"></div></div>
+          <div class="field"><span>Sneller na</span><div class="stepper" id="trEvery" data-label="Aantal rondes"></div></div>
+          <div class="field"><span>Tot</span><div class="stepper" id="trGoal" data-label="Doeltempo"></div></div>
+        </div>
+      </section>
+
+      <section class="block">
+        <div class="field">
+          <span><strong>Tempo van dit stuk</strong><small>Voor de tikken vooraf en de maatstreepjes</small></span>
+          <div class="stepper" id="bpm" data-label="Tempo"></div>
+        </div>
+        <button type="button" id="tapSong" class="wide">Tik hier mee met de muziek</button>
+      </section>
+    </div>
+
+    <div id="transport" class="transport" hidden>
+      <div id="status" class="status"></div>
+      <div class="buttons">
+        <button type="button" id="listenButton" class="side">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.8"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.8"/></svg>
+          <span>Luister</span>
+        </button>
+        <button type="button" id="playButton" class="play" aria-label="Speel">
+          <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>
+          <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
+        </button>
+        <button type="button" id="masterButton" class="side">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+          <span>Dit lukt</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Oefeningen ============ -->
+  <section id="view-oefeningen" class="view" hidden>
+    <header class="top"><h1>Oefeningen</h1></header>
+    <div class="segmented" data-panes="oefeningen">
+      <button type="button" data-pane="tokkelen">Tokkelen</button>
+      <button type="button" data-pane="wissels">Akkoordwissels</button>
+    </div>
+
+    <div id="pane-tokkelen" class="pane">
+      <label class="select"><span>Patroon</span><select id="pickPattern"></select></label>
+      <label class="select"><span>Akkoorden</span><select id="pickProgression"></select></label>
+      <p id="pickTip" class="hint"></p>
+      <div class="chordline">
+        <div id="pickChord"></div>
+        <div id="pickNext" class="next"></div>
+      </div>
+      <div id="pickGrid" class="grid"></div>
+      <p class="legend"><b>D</b> duim <b>W</b> wijsvinger <b>M</b> middelvinger <b>R</b> ringvinger</p>
+      <section class="block">
+        <div class="field"><span><strong>Tempo</strong></span><div class="stepper" id="pickBpm" data-label="Tempo"></div></div>
+        <label class="switch"><span>Voorbeeld laten horen</span><input type="checkbox" id="pickSound" role="switch"></label>
+        <label class="switch"><span>Steeds sneller<small id="rampText"></small></span><input type="checkbox" id="pickRamp" role="switch"></label>
+        <p id="pickBest" class="hint"></p>
+      </section>
+      <div class="actions">
+        <button type="button" id="pickStart" class="primary large">Start</button>
+        <button type="button" id="pickDone" class="large">Dit tempo lukt</button>
+      </div>
+    </div>
+
+    <div id="pane-wissels" class="pane" hidden>
+      <p class="hint">Wissel een minuut lang zo vaak mogelijk tussen twee akkoorden. Sla elk akkoord één keer aan en tel mee.</p>
+      <div class="pair">
+        <div><select id="chordA" aria-label="Eerste akkoord"></select><div id="diagramA"></div></div>
+        <div><select id="chordB" aria-label="Tweede akkoord"></select><div id="diagramB"></div></div>
+      </div>
+      <div id="changeClock" class="clock num" role="timer">1:00</div>
+      <button type="button" id="changeStart" class="primary large wide">Start de minuut</button>
+      <form id="changeScore" class="block" hidden>
+        <div class="field"><span><strong>Hoeveel wissels?</strong></span><div class="stepper" id="changeCount" data-label="Wissels"></div></div>
+        <button type="submit" class="primary large wide">Bewaar score</button>
+      </form>
+      <div id="changeHistory"></div>
+    </div>
+  </section>
+
+  <!-- ============ Gereedschap ============ -->
+  <section id="view-gereedschap" class="view" hidden>
+    <header class="top"><h1>Gereedschap</h1></header>
+    <div class="segmented" data-panes="gereedschap">
+      <button type="button" data-pane="stemmen">Stemmen</button>
+      <button type="button" data-pane="metronoom">Metronoom</button>
+    </div>
+
+    <div id="pane-stemmen" class="pane">
+      <div class="tuner" id="tuner">
+        <div class="note"><span id="tuneNote">–</span></div>
+        <div class="gauge" aria-hidden="true"><i id="tuneNeedle"></i></div>
+        <p id="tuneText" class="tune-text" role="status">Zet de microfoon aan en sla een snaar aan.</p>
+      </div>
+      <div id="strings" class="strings"></div>
+      <p class="hint">Tik op een snaar om de juiste toon te horen.</p>
+      <button type="button" id="tuneStart" class="primary large wide">Zet microfoon aan</button>
+    </div>
+
+    <div id="pane-metronoom" class="pane" hidden>
+      <div id="beats" class="beats"></div>
+      <div class="nudge huge">
+        <button type="button" class="step" id="metMinus" aria-label="Langzamer">−</button>
+        <output id="metBpm" class="num"></output>
+        <button type="button" class="step" id="metPlus" aria-label="Sneller">+</button>
+      </div>
+      <button type="button" id="metTap" class="wide">Tik het tempo</button>
+      <section class="block">
+        <div class="field"><span>Tellen per maat</span>
+          <div class="presets" id="metBeats"><button type="button" data-value="2">2</button><button type="button" data-value="3">3</button><button type="button" data-value="4">4</button><button type="button" data-value="6">6</button></div></div>
+        <div class="field"><span>Tikken per tel</span>
+          <div class="presets" id="metSub"><button type="button" data-value="1">1</button><button type="button" data-value="2">2</button><button type="button" data-value="3">3</button><button type="button" data-value="4">4</button></div></div>
+      </section>
+      <button type="button" id="metStart" class="primary large wide">Start</button>
+    </div>
+  </section>
+
+  <!-- ============ Voortgang ============ -->
+  <section id="view-voortgang" class="view" hidden>
+    <header class="top"><h1>Voortgang</h1></header>
+    <div id="progress"></div>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Onderdelen">
+  <a href="#nummer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>Nummer</a>
+  <a href="#oefeningen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14M5 4v16M9.7 4v16M14.3 4v16M19 4v16M5 9.3h14M5 14.6h14M5 20h14"/></svg>Oefeningen</a>
+  <a href="#gereedschap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 20h9L14 4h-4zM12 15l5-9"/></svg>Gereedschap</a>
+  <a href="#voortgang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M12 20V9M19 20V4"/></svg>Voortgang</a>
+</nav>
+
+<div id="toast" class="toast" role="status"></div>
+
+<dialog id="songsDialog" aria-labelledby="songsHead">
+  <h2 id="songsHead">Nummers</h2>
+  <ul id="songList" class="songlist"></ul>
+  <button type="button" id="newSong" class="wide">Nieuw nummer</button>
+  <h3 id="currentHead"></h3>
+  <div class="stack">
+    <button type="button" id="renameSong">Naam wijzigen</button>
+    <button type="button" id="changeSource">Andere link of bestand kiezen</button>
+    <button type="button" id="deleteSong" class="danger">Verwijder nummer</button>
+  </div>
+</dialog>
+
+<dialog id="sectionDialog" aria-labelledby="sectionHead">
+  <h2 id="sectionHead"></h2>
+  <p id="sectionInfo" class="hint"></p>
+  <div class="stack">
+    <button type="button" id="sectionTransition">Oefen de overgang na dit stuk</button>
+    <button type="button" id="sectionRename">Naam wijzigen</button>
+    <button type="button" id="sectionDelete" class="danger">Verwijder stuk</button>
+  </div>
+</dialog>
+
+<dialog id="settingsDialog" aria-labelledby="settingsHead">
+  <h2 id="settingsHead">Instellingen</h2>
+  <div class="field"><span>Tikken vooraf</span>
+    <div class="presets" id="setCount"><button type="button" data-value="0">0</button><button type="button" data-value="2">2</button><button type="button" data-value="3">3</button><button type="button" data-value="4">4</button><button type="button" data-value="8">8</button></div></div>
+  <label class="switch"><span>Aftellen voor elke ronde<small>Uit: alleen als je op play drukt</small></span><input type="checkbox" id="setEvery" role="switch"></label>
+  <label class="field"><span>Volume van de tikken</span><input type="range" id="setVolume" min="0" max="1" step="0.05"></label>
+  <div class="field" id="setOffsetRow"><span>Inzet van YouTube<small>Als de video na de laatste tik te vroeg of te laat komt</small></span><div class="stepper" id="setOffset" data-label="Inzet"></div></div>
+  <form method="dialog"><button class="primary wide">Klaar</button></form>
+</dialog>
+
+<dialog id="ask" aria-labelledby="askHead">
+  <form method="dialog">
+    <h2 id="askHead"></h2>
+    <input type="text" aria-labelledby="askHead" maxlength="60" autocomplete="off">
+    <div class="actions"><button type="button" onclick="this.closest('dialog').close()">Annuleer</button><button value="ok" class="primary">Bewaar</button></div>
+  </form>
+</dialog>
+
+<dialog id="confirm" aria-labelledby="confirmHead">
+  <form method="dialog">
+    <h2 id="confirmHead"></h2>
+    <p></p>
+    <div class="actions"><button value="">Annuleer</button><button value="ok" class="danger">Verwijder</button></div>
+  </form>
+</dialog>
+</body>
+</html>
