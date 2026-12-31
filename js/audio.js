@@ -64,6 +64,18 @@ export const CLICK_SOUNDS = {
   },
 };
 
+function bandpass(freq, sr, q = 1.4) {
+  const w = (2 * Math.PI * freq) / sr;
+  const alpha = Math.sin(w) / (2 * q);
+  const a0 = 1 + alpha;
+  let x1 = 0; let x2 = 0; let y1 = 0; let y2 = 0;
+  return (x) => {
+    const y = (alpha * (x - x2) + 2 * Math.cos(w) * y1 - (1 - alpha) * y2) / a0;
+    x2 = x1; x1 = x; y2 = y1; y1 = y;
+    return y;
+  };
+}
+
 const clickBuffers = new Map();
 let clickSound = 'hout';
 export function setClickSound(id) {
@@ -85,9 +97,7 @@ function clickBuffer(id, accent) {
   const out = buf.getChannelData(0);
   let low = 0;
   // Resonantie voor geruis met een eigen kleur (de korrels in een shaker).
-  const w = band ? 2 * Math.sin((Math.PI * band) / sr) : 0;
-  let bp = 0;
-  let lp = 0;
+  const passes = band ? [bandpass(band, sr), bandpass(band, sr)] : null;
   for (let n = 0; n < out.length; n++) {
     const t = n / sr;
     let v = 0;
@@ -95,11 +105,7 @@ function clickBuffer(id, accent) {
     const white = Math.random() * 2 - 1;
     low += 0.3 * (white - low);
     let hiss = low * (1 - bright) * 3 + white * bright * 0.6;
-    if (band) {
-      lp += w * bp;
-      bp += w * (white - lp - 0.7 * bp);
-      hiss = bp;
-    }
+    if (passes) hiss = passes[1](passes[0](white));
     v += noiseLevel * Math.exp(-t / noiseDecay) * hiss;
     out[n] = v * (t < attack ? 0.5 - 0.5 * Math.cos((Math.PI * t) / attack) : 1);
   }
