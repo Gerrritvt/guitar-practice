@@ -201,6 +201,8 @@ input[type=range] { accent-color: var(--accent); width: 45%; min-height: 44px; }
 .legend { font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
 .legend b { color: var(--ink); margin-left: 8px; }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* Start blijft in beeld, ook op een korte telefoon. */
+#pane-tokkelen .actions { position: sticky; bottom: calc(var(--tabs) + var(--safe)); margin-inline: -16px; padding: 10px 16px; background: var(--bg); }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .pair > div { background: var(--panel); border-radius: 12px; padding: 10px; display: grid; gap: 10px; }
 .clock { text-align: center; font-size: 72px; line-height: 1; padding: 4px 0; }

@@ -18,12 +18,12 @@ browsergegevens van de site, dan ben je het kwijt.
 
 ## Online zetten met GitHub Pages
 
-1. *Settings → General → Danger Zone → Change visibility*: maak de repository openbaar
-   (niet nodig met GitHub Pro).
-2. *Settings → Pages → Build and deployment*: kies *Deploy from a branch*, de branch met
-   deze code en de map `/ (root)`.
-3. Open na een paar minuten het adres dat daar verschijnt in Chrome op Android en kies
-   in het menu *Toevoegen aan startscherm*.
+1. [Maak de repository openbaar](https://github.com/Gerrritvt/guitar-practice/settings)
+   (onderaan, *Change visibility*; niet nodig met GitHub Pro).
+2. [Zet Pages aan](https://github.com/Gerrritvt/guitar-practice/settings/pages): *Deploy from a
+   branch*, `main`, `/ (root)`.
+3. Open <https://gerrritvt.github.io/guitar-practice/> in Chrome op Android en kies in het menu
+   *Toevoegen aan startscherm*.
 
 Na het installeren staat de app ook in het deelmenu van Android: deel een video vanuit
 de YouTube-app en hij opent meteen hier.
