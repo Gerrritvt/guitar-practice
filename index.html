@@ -22,10 +22,10 @@
 <main>
   <!-- ============ Nummer ============ -->
   <section id="view-nummer" class="view">
-    <header class="top">
-      <button type="button" id="songButton" class="song-button">
-        <span id="songTitle"></span>
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+    <header class="top songbar">
+      <nav id="songTabs" class="songtabs" aria-label="Nummers"></nav>
+      <button type="button" id="newSong" class="icon-button" aria-label="Nieuw nummer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
       </button>
       <button type="button" id="settingsButton" class="icon-button" aria-label="Instellingen">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>
@@ -244,11 +244,9 @@
 
 <div id="toast" class="toast" role="status"></div>
 
-<dialog id="songsDialog" aria-labelledby="songsHead">
-  <h2 id="songsHead">Nummers</h2>
-  <ul id="songList" class="songlist"></ul>
-  <button type="button" id="newSong" class="wide">Nieuw nummer</button>
-  <h3 id="currentHead"></h3>
+<dialog id="songDialog" aria-labelledby="songHead">
+  <h2 id="songHead"></h2>
+  <p id="songInfo" class="hint"></p>
   <div class="stack">
     <button type="button" id="renameSong">Naam wijzigen</button>
     <button type="button" id="changeSource">Andere link of bestand kiezen</button>
@@ -272,6 +270,7 @@
   <div class="rows"><span>Tikken vooraf<small>In een traag tempo sneller, zodat je niet lang wacht</small></span>
     <div class="presets" id="setCount"><button type="button" data-value="0">0</button><button type="button" data-value="2">2</button><button type="button" data-value="3">3</button><button type="button" data-value="4">4</button><button type="button" data-value="8">8</button></div></div>
   <label class="switch"><span>Aftellen voor elke ronde<small>Uit: alleen als je op play drukt</small></span><input type="checkbox" id="setEvery" role="switch"></label>
+  <div class="sounds"><span>Geluid van de tikken</span><div id="setSound" class="presets"></div></div>
   <label class="field"><span>Volume van de tikken</span><input type="range" id="setVolume" min="0" max="1" step="0.05"></label>
   <div id="setYouTube" class="fields">
     <label class="switch"><span>YouTube-video tonen<small>Uit: je hoort alleen de muziek</small></span><input type="checkbox" id="setVideo" role="switch"></label>

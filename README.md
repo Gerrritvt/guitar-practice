@@ -11,6 +11,7 @@ Een webapp voor op je telefoon om nummers stuk voor stuk in te studeren.
   of als je hem aanzet bij de instellingen.
 - **Kort aftellen**: een tik duurt nooit langer dan 0,6 seconde. In een traag tempo
   vallen de tikken op de halve of kwart tel, met een hogere tik op de hele tellen.
+- **Tabbladen**: elk nummer heeft een eigen tabblad met zijn eigen stukken, snelheid en trainer.
 - **Stukken** bewaren met een naam, het tempo dat al lukt, en overgangen oefenen.
 - **Tempotrainer**: na een paar rondes vanzelf een stapje sneller.
 - **Oefeningen**: tokkelpatronen en akkoordwissels in een minuut.
@@ -18,17 +19,17 @@ Een webapp voor op je telefoon om nummers stuk voor stuk in te studeren.
 - **Voortgang**: oefentijd per dag, tempo per stuk en scores.
 - **Drie stijlen**: Lake Placid (licht), Sunburst (donker) en Fiesta (kleurrijk).
 
-Alles wat je invoert staat alleen in de browser van je eigen telefoon. Wis je de
-browsergegevens van de site, dan ben je het kwijt.
+Alles wat je invoert blijft bewaard op je eigen telefoon, ook als die uit is geweest. Het
+staat nergens anders: wis je de browsergegevens van de site, dan ben je het kwijt.
 
 ## Online zetten met GitHub Pages
 
-1. *Settings → General → Danger Zone → Change visibility*: maak de repository openbaar
-   (niet nodig met GitHub Pro).
-2. *Settings → Pages → Build and deployment*: kies *Deploy from a branch*, de branch met
-   deze code en de map `/ (root)`.
-3. Open na een paar minuten het adres dat daar verschijnt in Chrome op Android en kies
-   in het menu *Toevoegen aan startscherm*.
+1. [Maak de repository openbaar](https://github.com/Gerrritvt/guitar-practice/settings)
+   (onderaan, *Change visibility*; niet nodig met GitHub Pro).
+2. [Zet Pages aan](https://github.com/Gerrritvt/guitar-practice/settings/pages): *Deploy from a
+   branch*, `main`, `/ (root)`.
+3. Open <https://gerrritvt.github.io/guitar-practice/> in Chrome op Android en kies in het menu
+   *Toevoegen aan startscherm*.
 
 Na het installeren staat de app ook in het deelmenu van Android: deel een video vanuit
 de YouTube-app en hij opent meteen hier.

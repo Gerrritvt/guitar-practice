@@ -18,6 +18,7 @@ export function newSong(title) {
   return {
     id: uid(), title, source: null, bpm: 80, duration: 0,
     loop: { start: 0, end: 15 }, rate: 1, sections: [], activeSection: null,
+    trainer: { on: false, from: 0.5, step: 0.05, every: 3, goal: 1 },
   };
 }
 
@@ -33,11 +34,10 @@ function seed() {
     songs: [song],
     currentSong: song.id,
     settings: {
-      countBeats: 4, countEvery: true, clickVolume: 0.7,
+      countBeats: 4, countEvery: true, clickVolume: 0.7, clickSound: 'hout',
       ytLatency: 180, ytOffset: 0, showVideo: false,
       style: null, // null = nog niet gekozen
     },
-    trainer: { on: false, from: 0.5, step: 0.05, every: 3, goal: 1 },
     picking: { pattern: 'omhoog', progression: 'am', bpm: 60, sound: true, ramp: false, rampEvery: 4, rampStep: 2, best: {} },
     changes: { a: 'Am', b: 'C', scores: {} },
     metronome: { bpm: 80, beats: 4, sub: 1 },
@@ -51,9 +51,12 @@ function load() {
     const saved = JSON.parse(localStorage.getItem(KEY));
     if (saved?.v === 1 && saved.songs?.length) {
       // Vul nieuwe instellingen aan die er bij een oudere versie nog niet waren.
-      for (const k of ['settings', 'trainer', 'picking', 'changes', 'metronome']) {
+      for (const k of ['settings', 'picking', 'changes', 'metronome']) {
         saved[k] = { ...base[k], ...saved[k] };
       }
+      // De tempotrainer gold eerst voor alles, nu per nummer.
+      for (const s of saved.songs) s.trainer = { ...newSong('').trainer, ...saved.trainer, ...s.trainer };
+      delete saved.trainer;
       return saved;
     }
   } catch { /* onleesbaar: begin opnieuw */ }
@@ -122,10 +125,9 @@ async function tx(mode, fn) {
   } finally { d.close(); }
 }
 
-export async function putFile(id, blob) {
-  await tx('readwrite', (s) => s.put(blob, id));
-  // Vraag de browser het bestand niet op te ruimen als de telefoon vol raakt.
-  navigator.storage?.persist?.().catch(() => {});
-}
+export const putFile = (id, blob) => tx('readwrite', (s) => s.put(blob, id));
+
+/** Vraag de browser onze gegevens niet op te ruimen als de telefoon vol raakt. */
+export const keepStorage = () => navigator.storage?.persist?.().catch(() => {});
 export const getFile = (id) => tx('readonly', (s) => s.get(id));
 export const deleteFile = (id) => tx('readwrite', (s) => s.delete(id));

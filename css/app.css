@@ -124,7 +124,7 @@ body {
 }
 h1, h2, h3, p, ul { margin: 0; padding: 0; }
 ul { list-style: none; }
-h1, h2, .song-button, .style-name { font-family: var(--head); }
+h1, h2, .songtabs [aria-current=true], .style-name { font-family: var(--head); }
 h1 { font-size: 26px; line-height: 1.2; }
 h2 { font-size: 19px; line-height: 1.25; }
 h3 { font-size: 14px; color: var(--muted); }
@@ -165,11 +165,17 @@ main { max-width: 620px; margin: 0 auto; padding-bottom: calc(var(--tabs) + var(
 .view > :not(.video, .top, .transport, #player), #player > * { margin-inline: 14px; }
 
 .top { display: flex; align-items: center; gap: 8px; min-height: 62px; padding: 6px 8px 6px 20px; }
-.song-button { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; background: none; padding: 0; font-size: 24px; text-align: left; }
-.song-button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.icon-button { background: none; width: 48px; padding: 0; display: grid; place-items: center; }
+/* Een tabblad per nummer; het gekozen nummer ligt als een kaartje bovenop. */
+.songbar { padding: 6px 6px 6px 0; gap: 0; }
+.songtabs { flex: 1; min-width: 0; display: flex; gap: 4px; padding: 2px 8px 2px 14px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.songtabs::-webkit-scrollbar { display: none; }
+.songtabs button { flex: 0 0 auto; max-width: 250px; display: flex; align-items: center; gap: 6px; background: none; padding: 0 14px; font-size: 16px; }
+.songtabs button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.songtabs button[aria-current=true] { background: var(--panel); font-size: 20px; }
+.songtabs button:focus-visible { outline-offset: -3px; }
+.icon-button { background: none; width: 44px; padding: 0; display: grid; place-items: center; flex: none; }
 svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.song-button svg { width: 20px; flex: none; }
+.songtabs svg { width: 18px; flex: none; }
 .icon-button svg { width: 26px; }
 
 .deck, .speed, .block, .chooser, .tuner, .pair > div { background: var(--panel); border-radius: var(--r); box-shadow: var(--shadow); }
@@ -353,8 +359,9 @@ dialog form { display: grid; gap: 14px; }
 dialog h2 { font-size: 22px; }
 dialog::backdrop { background: rgb(12 14 22 / .5); }
 .stack { display: grid; gap: 8px; }
-.songlist button { width: 100%; background: none; text-align: left; padding: 10px 12px; border-radius: var(--rs); }
-.songlist button[aria-current=true] { background: var(--region); }
+.sounds { display: grid; gap: 8px; }
+.sounds .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sounds .presets button { font-family: inherit; }
 
 .style-card {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 92px; padding: 14px 16px;
