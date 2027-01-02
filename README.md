@@ -17,7 +17,6 @@ Een webapp voor op je telefoon om nummers stuk voor stuk in te studeren.
 - **Oefeningen**: tokkelpatronen en akkoordwissels in een minuut.
 - **Gereedschap**: stemapparaat en metronoom.
 - **Voortgang**: oefentijd per dag, tempo per stuk en scores.
-- **Drie stijlen**: Lake Placid (licht), Sunburst (donker) en Fiesta (kleurrijk).
 
 Alles wat je invoert blijft bewaard op je eigen telefoon, ook als die uit is geweest. Het
 staat nergens anders: wis je de browsergegevens van de site, dan ben je het kwijt.
@@ -45,7 +44,6 @@ Gewone HTML, CSS en JavaScript-modules, zonder bouwstap.
 | `js/audio.js` | tikken, snaarklank, metronoom, scherm aanhouden |
 | `js/song.js`, `js/timeline.js` | scherm Nummer |
 | `js/picking.js`, `js/changes.js`, `js/tools.js`, `js/progress.js` | overige schermen |
-| `js/style.js`, `css/app.css` | de drie stijlen |
 | `js/store.js` | opslag |
 | `vendor/` | [Signalsmith Stretch](https://signalsmith-audio.co.uk/code/stretch/) (MIT), licht aangepast |
 

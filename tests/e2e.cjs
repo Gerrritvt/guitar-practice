@@ -52,7 +52,6 @@ let failed = 0;
     v: 1, currentSong: 's', log: {},
     songs: [{ id: 's', title: 'Test', source: null, bpm: 120, duration: 0, loop: { start: 2, end: 4 }, rate: 1, sections: [], activeSection: null, ...extra }],
     ...rest,
-    settings: { style: 'lake', ...rest.settings },
   });
   const loadFile = async (page) => {
     await page.setInputFiles('#fileInput', { name: 'test.wav', mimeType: 'audio/wav', buffer: testSong() });
@@ -237,29 +236,6 @@ let failed = 0;
     assert.equal((await look()).opacity, '1', 'aan te zetten bij de instellingen');
   });
 
-  test('stijl: eerste keer kiezen, blijft bewaard, later te wisselen', { state: song({}, { settings: { style: null } }) }, async (page) => {
-    const bg = () => page.evaluate(() => [document.documentElement.dataset.style, getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(), document.querySelector('meta[name=theme-color]').content].join());
-    await page.waitForSelector('#styleDialog[open]');
-    const seen = new Set();
-    for (const s of ['lake', 'sunburst', 'fiesta']) {
-      await page.click(`.style-card[data-style=${s}]`);
-      assert.equal(await page.locator('.style-card[aria-pressed=true]').count(), 1);
-      seen.add(await bg());
-    }
-    assert.equal(seen.size, 3);
-    await page.click('#styleDialog .primary');
-    await sleep(400);
-    await page.reload();
-    await page.waitForSelector('#chooser:not([hidden])');
-    assert.match(await bg(), /^fiesta/);
-    assert.equal(await page.locator('#styleDialog[open]').count(), 0, 'niet opnieuw vragen');
-    await page.click('#settingsButton');
-    assert.equal(await text(page, '#styleName'), 'Fiesta');
-    await page.click('#styleButton');
-    await page.click('.style-card[data-style=sunburst]');
-    assert.match(await bg(), /^sunburst/);
-  });
-
   test('YouTube die 0,85x weigert valt terug op vaste standen', { state: song({ source: { type: 'yt', videoId: 'abcdefghijk' } }), yt: { coarse: true } }, async (page) => {
     await page.waitForSelector('#player:not([hidden])');
     await page.click('#playButton');
@@ -351,8 +327,6 @@ let failed = 0;
     let ctx = await chromium.launchPersistentContext(dir, opts);
     let page = ctx.pages()[0];
     await page.goto(server.url);
-    await page.click('.style-card[data-style=fiesta]');
-    await page.click('#styleDialog .primary');
     await page.click('#newSong');
     await page.fill('#ask input', 'Blackbird');
     await page.keyboard.press('Enter');
@@ -373,8 +347,6 @@ let failed = 0;
     page = ctx.pages()[0];
     await page.goto(server.url);
     await page.waitForSelector('#player:not([hidden])');
-    assert.equal(await page.getAttribute('html', 'data-style'), 'fiesta');
-    assert.equal(await page.locator('#styleDialog[open]').count(), 0);
     assert.match(await text(page, '#songTabs'), /Stairway to Heaven.*Blackbird/);
     assert.match(await text(page, '#songTabs [aria-current=true]'), /Blackbird/);
     assert.match(await text(page, '#sections'), /Couplet.*75%/);

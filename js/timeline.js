@@ -16,7 +16,6 @@ export class Timeline {
     this.#bindOverview();
     this.#bindZoom();
     new ResizeObserver(() => this.draw()).observe(zoom);
-    addEventListener('stylechange', () => { this.colors = null; this.draw(); });
   }
 
   #surface(canvas) { return { canvas, ctx: canvas.getContext('2d') }; }

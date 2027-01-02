@@ -6,7 +6,6 @@ import { initPicking, stopPicking } from './picking.js';
 import { initChanges, stopChanges } from './changes.js';
 import { initTools, stopMetronome, stopTuner } from './tools.js';
 import { renderProgress } from './progress.js';
-import { initStyle } from './style.js';
 import { keepStorage } from './store.js';
 
 const TABS = ['nummer', 'oefeningen', 'gereedschap', 'voortgang'];
@@ -55,7 +54,6 @@ if (params.size) {
 }
 initSong();
 showTab();
-initStyle();
 keepStorage();
 addEventListener('hashchange', showTab);
 

@@ -6,7 +6,6 @@ import { CLICK_SOUNDS, click, now, setClickSound, setClickVolume, tapTempo, unlo
 import { FileSource, YouTubeSource, parseYouTube } from './sources.js';
 import { Looper, MIN_LOOP, nextRate } from './looper.js';
 import { Timeline } from './timeline.js';
-import { openStyles } from './style.js';
 
 let song = currentSong();
 let source = null;
@@ -516,7 +515,6 @@ export function initSong() {
   // Instellingen
   const st = state.settings;
   on('#settingsButton', () => { $('#setYouTube').hidden = song.source?.type !== 'yt'; $('#settingsDialog').showModal(); });
-  on('#styleButton', () => { $('#settingsDialog').close(); openStyles(); });
   $('#setVideo').checked = st.showVideo;
   on('#setVideo', (e) => { st.showVideo = e.target.checked; renderVideo(); save(); }, 'change');
   choices($('#setCount'), { get: () => st.countBeats, set: (v) => { st.countBeats = Number(v); looper.timingChanged(); save(); } });

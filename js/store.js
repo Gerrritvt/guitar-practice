@@ -36,7 +36,6 @@ function seed() {
     settings: {
       countBeats: 4, countEvery: true, clickVolume: 0.7, clickSound: 'hout',
       ytLatency: 180, ytOffset: 0, showVideo: false,
-      style: null, // null = nog niet gekozen
     },
     picking: { pattern: 'omhoog', progression: 'am', bpm: 60, sound: true, ramp: false, rampEvery: 4, rampStep: 2, best: {} },
     changes: { a: 'Am', b: 'C', scores: {} },

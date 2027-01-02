@@ -1,54 +1,11 @@
-@font-face { font-family: Figtree; font-weight: 400; font-display: swap; src: url(../fonts/figtree-latin-400-normal.woff2) format('woff2'); }
-@font-face { font-family: Figtree; font-weight: 600; font-display: swap; src: url(../fonts/figtree-latin-600-normal.woff2) format('woff2'); }
 @font-face { font-family: Barlow; font-weight: 400; font-display: swap; src: url(../fonts/barlow-latin-400-normal.woff2) format('woff2'); }
 @font-face { font-family: Barlow; font-weight: 600; font-display: swap; src: url(../fonts/barlow-latin-600-normal.woff2) format('woff2'); }
 @font-face { font-family: 'Barlow Semi Condensed'; font-weight: 600; font-display: swap; src: url(../fonts/barlow-semi-condensed-latin-600-normal.woff2) format('woff2'); }
 @font-face { font-family: 'Zilla Slab'; font-weight: 600; font-display: swap; src: url(../fonts/zilla-slab-latin-600-normal.woff2) format('woff2'); }
-@font-face { font-family: Nunito; font-weight: 400; font-display: swap; src: url(../fonts/nunito-latin-400-normal.woff2) format('woff2'); }
-@font-face { font-family: Nunito; font-weight: 600 700; font-display: swap; src: url(../fonts/nunito-latin-700-normal.woff2) format('woff2'); }
-@font-face { font-family: Fredoka; font-weight: 600; font-display: swap; src: url(../fonts/fredoka-latin-600-normal.woff2) format('woff2'); }
 
-/* ============ De drie stijlen ============
-   Genoemd naar gitaarkleuren. Een stijl geldt voor alles binnen het element met
-   data-style: meestal <html>, en in het keuzevenster elke voorbeeldkaart apart.
-   --pick is de kleur van een gekozen knop, --dock de balk met de playknop. */
-
-:root, [data-style=lake] {
-  color-scheme: light;
-  --top: #c3dff5;
-  --backdrop: linear-gradient(#c3dff5, #eef4fa 300px);
-  --bg: #eef4fa;
-  --panel: #ffffff;
-  --key: #e8f0f8;
-  --ink: #0f2340;
-  --muted: #536883;
-  --line: #dbe6f0;
-  --accent: #1560bd;
-  --on-accent: #ffffff;
-  --pick: #1560bd;
-  --on-pick: #ffffff;
-  --region: #e3effb;
-  --wave: #c5d5e5;
-  --wave-in: #8ebbe8;
-  --danger: #b3261e;
-  --dock: #ffffff;
-  --on-dock: #0f2340;
-  --dock-key: #e8f0f8;
-  --play: #1560bd;
-  --on-play: #ffffff;
-  --shadow: 0 1px 2px rgb(20 50 90 / .05), 0 6px 20px rgb(20 50 90 / .07);
-  --dock-shadow: 0 -8px 28px rgb(20 50 90 / .12);
-  --font: Figtree, system-ui, sans-serif;
-  --head: Figtree, system-ui, sans-serif;
-  --num: Figtree, system-ui, sans-serif;
-  --r: 18px;
-  --rb: 12px;
-  --rs: 12px;
-}
-
-[data-style=sunburst] {
+/* Kleuren van een sunburst-gitaar: amber dat naar donker mahonie verloopt. */
+:root {
   color-scheme: dark;
-  --top: #8f4517;
   --backdrop: radial-gradient(150% 420px at 50% -90px, #b9621c 0, #8a3d17 34%, #43200f 68%, #1a100b 100%) no-repeat #1a100b;
   --bg: #1a100b;
   --panel: #291a12;
@@ -58,62 +15,22 @@
   --line: #443023;
   --accent: #ffb03b;
   --on-accent: #2b1305;
-  --pick: #ffb03b;
-  --on-pick: #2b1305;
   --region: #452a13;
   --wave: #634a3a;
   --wave-in: #a96d27;
   --danger: #ff9c86;
   --dock: #20130d;
-  --on-dock: #fcefdc;
-  --dock-key: #3d2a1e;
   --play: radial-gradient(circle at 50% 42%, #ffd98a 0, #ffb03b 38%, #e0751d 72%, #a53c14 100%);
-  --on-play: #2b1305;
-  --shadow: none;
   --dock-shadow: 0 -1px 0 #4d3626, 0 -14px 34px rgb(0 0 0 / .45);
   --font: Barlow, system-ui, sans-serif;
   --head: 'Zilla Slab', Georgia, serif;
   --num: 'Barlow Semi Condensed', Barlow, sans-serif;
   --r: 14px;
   --rb: 9px;
-  --rs: 9px;
+  --tabs: 58px;
+  --safe: env(safe-area-inset-bottom, 0px);
 }
 
-[data-style=fiesta] {
-  color-scheme: light;
-  --top: #ffd3c9;
-  --backdrop: #ffe3db;
-  --bg: #ffe3db;
-  --panel: #fffaf7;
-  --key: #ffe3db;
-  --ink: #47122a;
-  --muted: #85505f;
-  --line: #f8d5cb;
-  --accent: #d6322a;
-  --on-accent: #ffffff;
-  --pick: #ffc640;
-  --on-pick: #47122a;
-  --region: #ffeebf;
-  --wave: #f3c3b7;
-  --wave-in: #f4a08f;
-  --danger: #b3201f;
-  --dock: #d6322a;
-  --on-dock: #ffffff;
-  --dock-key: #b9251f;
-  --play: #ffc640;
-  --on-play: #47122a;
-  --shadow: none;
-  --dock-shadow: none;
-  --font: Nunito, system-ui, sans-serif;
-  --head: Fredoka, Nunito, sans-serif;
-  --num: Nunito, system-ui, sans-serif;
-  --r: 26px;
-  --rb: 22px;
-  --rs: 16px;
-}
-
-/* ============ Basis ============ */
-:root { --tabs: 58px; --safe: env(safe-area-inset-bottom, 0px); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; background: var(--bg); }
@@ -124,7 +41,7 @@ body {
 }
 h1, h2, h3, p, ul { margin: 0; padding: 0; }
 ul { list-style: none; }
-h1, h2, .songtabs [aria-current=true], .style-name { font-family: var(--head); }
+h1, h2, .songtabs [aria-current=true] { font-family: var(--head); }
 h1 { font-size: 26px; line-height: 1.2; }
 h2 { font-size: 19px; line-height: 1.25; }
 h3 { font-size: 14px; color: var(--muted); }
@@ -151,7 +68,7 @@ button.large { min-height: 56px; font-size: 18px; }
 .wide { width: 100%; }
 input[type=text], select {
   width: 100%; min-height: 48px; padding: 0 14px; border: 1.5px solid var(--line);
-  border-radius: var(--rs); background: var(--panel); min-width: 0;
+  border-radius: var(--rb); background: var(--panel); min-width: 0;
 }
 select {
   appearance: none; padding-right: 36px; font-weight: 600; text-overflow: ellipsis;
@@ -178,7 +95,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 .songtabs svg { width: 18px; flex: none; }
 .icon-button svg { width: 26px; }
 
-.deck, .speed, .block, .chooser, .tuner, .pair > div { background: var(--panel); border-radius: var(--r); box-shadow: var(--shadow); }
+.deck, .speed, .block, .chooser, .tuner, .pair > div { background: var(--panel); border-radius: var(--r); }
 
 /* --- Bron --- */
 .video { aspect-ratio: 16 / 9; min-height: 200px; width: 100%; margin-bottom: 12px; background: #000; }
@@ -213,14 +130,14 @@ canvas { display: block; touch-action: pan-y; }
 .nudge.big output { font-size: 30px; }
 .presets { display: flex; gap: 5px; flex: none; }
 .presets button { min-width: 44px; padding: 0 6px; font-family: var(--num); }
-[aria-pressed=true], .presets button[aria-pressed=true] { background: var(--pick); color: var(--on-pick); }
+[aria-pressed=true], .presets button[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
 
 .block { margin-top: 12px; padding: 14px; display: grid; gap: 10px; }
 .block-head { display: flex; align-items: center; justify-content: space-between; min-height: 32px; padding-left: 4px; }
 .sections { display: grid; gap: 2px; }
-.sections li { display: flex; align-items: center; border-radius: var(--rs); }
+.sections li { display: flex; align-items: center; border-radius: var(--rb); }
 .sections li:has([aria-current=true]) { background: var(--region); }
-.sections .load { flex: 1; min-width: 0; background: none; text-align: left; padding: 10px 4px 10px 12px; display: grid; grid-template-columns: 1fr auto; gap: 0 12px; border-radius: var(--rs); }
+.sections .load { flex: 1; min-width: 0; background: none; text-align: left; padding: 10px 4px 10px 12px; display: grid; grid-template-columns: 1fr auto; gap: 0 12px; border-radius: var(--rb); }
 .sections .load small { font-family: var(--num); font-weight: 600; font-variant-numeric: tabular-nums; }
 .sections .best { grid-row: span 2; align-self: center; color: var(--muted); font-size: 14px; }
 .sections .more { width: 44px; padding: 0; background: none; font-size: 20px; }
@@ -243,21 +160,21 @@ input[type=range] { accent-color: var(--accent); width: 45%; min-height: 44px; }
 /* --- Bediening onderaan --- */
 .transport {
   position: fixed; z-index: 2; inset: auto 0 calc(var(--tabs) + var(--safe)); margin: 0 auto; max-width: 620px;
-  background: var(--dock); color: var(--on-dock); padding: 10px 14px 12px; border-radius: var(--r) var(--r) 0 0; box-shadow: var(--dock-shadow);
+  background: var(--dock); color: var(--ink); padding: 10px 14px 12px; border-radius: var(--r) var(--r) 0 0; box-shadow: var(--dock-shadow);
 }
 .status { height: 36px; display: flex; align-items: center; justify-content: center; gap: 8px; font-family: var(--num); font-weight: 600; font-size: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.count { width: 40px; height: 36px; display: grid; place-items: center; border-radius: var(--rs); font-size: 22px; background: var(--dock-key); }
+.count { width: 40px; height: 36px; display: grid; place-items: center; border-radius: var(--rb); font-size: 22px; background: var(--key); }
 .count:not(.on, .done) { color: color-mix(in srgb, currentColor 55%, transparent); }
-.count.on { background: var(--play); color: var(--on-play); scale: 1.12; }
+.count.on { background: var(--play); color: var(--on-accent); scale: 1.12; }
 .status[data-n='8'] { gap: 4px; }
 .status[data-n='8'] .count { width: 36px; }
 .buttons { display: grid; grid-template-columns: 1fr 72px 1fr; align-items: center; gap: 14px; margin-top: 6px; }
 .side { min-height: 60px; background: none; display: grid; justify-items: center; align-content: center; gap: 2px; padding: 0; font-size: 14px; }
 .side svg { width: 26px; }
-.side[aria-pressed=true] { background: var(--dock-key); color: var(--on-dock); }
-.play { height: 72px; background: var(--play); color: var(--on-play); padding: 0; display: grid; place-items: center; border-radius: 50%; }
+.side[aria-pressed=true] { background: var(--key); }
+.play { height: 72px; background: var(--play); color: var(--on-accent); padding: 0; display: grid; place-items: center; border-radius: 50%; }
 .play svg { width: 40px; fill: currentColor; stroke: none; grid-area: 1 / 1; }
-.transport :focus-visible { outline-color: var(--on-dock); }
+.transport :focus-visible { outline-color: var(--ink); }
 .play .i-stop, .play.running .i-play { visibility: hidden; }
 .play.running .i-stop { visibility: visible; }
 
@@ -270,9 +187,9 @@ input[type=range] { accent-color: var(--accent); width: 45%; min-height: 44px; }
 .tabs a[aria-current=page] { color: var(--accent); }
 
 /* --- Oefeningen en gereedschap --- */
-.segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; background: var(--panel); border-radius: calc(var(--rb) + 4px); padding: 4px; margin-bottom: 12px; box-shadow: var(--shadow); }
+.segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; background: var(--panel); border-radius: calc(var(--rb) + 4px); padding: 4px; margin-bottom: 12px; }
 .segmented button { background: none; }
-.segmented button[aria-pressed=true] { background: var(--pick); color: var(--on-pick); }
+.segmented button[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
 .pane { display: grid; gap: 12px; }
 .pane > * { min-width: 0; }
 .pane > .hint { padding-inline: 6px; color: inherit; opacity: .85; }
@@ -316,15 +233,15 @@ input[type=range] { accent-color: var(--accent); width: 45%; min-height: 44px; }
 .tuner.good .note { color: var(--accent); }
 .tune-text { text-align: center; font-weight: 600; min-height: 22px; }
 .strings { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
-.strings button { padding: 0; min-height: 60px; font: 600 24px var(--head); background: var(--panel); border-radius: var(--rs); box-shadow: var(--shadow); }
+.strings button { padding: 0; min-height: 60px; font: 600 24px var(--head); background: var(--panel); border-radius: var(--rb); }
 .strings button.near { background: var(--accent); color: var(--on-accent); }
 .beats { display: flex; gap: 10px; justify-content: center; padding: 20px 0 12px; }
-.beats i { flex: 1; max-width: 64px; height: 64px; border-radius: var(--rs); background: var(--panel); box-shadow: var(--shadow); }
+.beats i { flex: 1; max-width: 64px; height: 64px; border-radius: var(--rb); background: var(--panel); }
 .beats i.on { background: var(--wave-in); }
 .beats i:first-child.on { background: var(--accent); }
 .nudge.huge output { font-size: 88px; line-height: 1; }
-.nudge.huge .step { width: 64px; min-height: 64px; font-size: 32px; background: var(--panel); box-shadow: var(--shadow); }
-#metTap { background: var(--panel); box-shadow: var(--shadow); }
+.nudge.huge .step { width: 64px; min-height: 64px; font-size: 32px; background: var(--panel); }
+#metTap { background: var(--panel); }
 
 /* --- Voortgang --- */
 #progress { display: grid; gap: 12px; }
@@ -363,23 +280,9 @@ dialog::backdrop { background: rgb(12 14 22 / .5); }
 .sounds .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .sounds .presets button { font-family: inherit; }
 
-.style-card {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 92px; padding: 14px 16px;
-  border-radius: var(--r); background: var(--backdrop); background-size: 100% 100%; color: var(--ink); font-family: var(--font); text-align: left;
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-.style-card[aria-pressed=true] { background: var(--backdrop); color: var(--ink); box-shadow: inset 0 0 0 3px var(--accent); }
-.style-name { font-size: 22px; line-height: 1.2; }
-.style-name small { font-family: var(--font); color: inherit; }
-.style-demo { display: flex; align-items: center; gap: 3px; flex: none; padding: 10px 10px 10px 14px; border-radius: calc(var(--r) * .8); background: var(--panel); }
-.style-demo i { width: 3px; border-radius: 2px; background: var(--wave-in); }
-.style-demo i.past { background: var(--accent); }
-.style-demo b { width: 38px; height: 38px; margin-left: 10px; border-radius: 50%; display: grid; place-items: center; background: var(--play); }
-.style-demo b::after { content: ''; margin-left: 3px; border: solid transparent; border-width: 7px 0 7px 12px; border-left-color: var(--on-play); }
-
 .toast {
   position: fixed; z-index: 10; left: 50%; bottom: calc(var(--tabs) + var(--safe) + 152px); translate: -50% 12px;
-  width: max-content; max-width: calc(100% - 32px); padding: 12px 16px; border-radius: var(--rs);
+  width: max-content; max-width: calc(100% - 32px); padding: 12px 16px; border-radius: var(--rb);
   background: var(--ink); color: var(--bg); font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, translate .2s;
 }
 .toast.show { opacity: 1; translate: -50% 0; }

@@ -4,16 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="theme-color" content="#c3dff5">
+<meta name="theme-color" content="#8f4517">
 <title>Gitaar oefenen</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<script>
-  // De gekozen stijl al zetten voordat er iets in beeld komt.
-  try { var gekozen = JSON.parse(localStorage.getItem('gitaar-oefenen')).settings.style; } catch (e) { /* eerste keer */ }
-  document.documentElement.dataset.style = gekozen || (matchMedia('(prefers-color-scheme: dark)').matches ? 'sunburst' : 'lake');
-</script>
 <link rel="stylesheet" href="css/app.css">
 <script type="module" src="js/app.js"></script>
 </head>
@@ -266,7 +261,6 @@
 
 <dialog id="settingsDialog" aria-labelledby="settingsHead">
   <h2 id="settingsHead">Instellingen</h2>
-  <div class="field"><span>Stijl<small id="styleName"></small></span><button type="button" id="styleButton">Kies een stijl</button></div>
   <div class="rows"><span>Tikken vooraf<small>In een traag tempo sneller, zodat je niet lang wacht</small></span>
     <div class="presets" id="setCount"><button type="button" data-value="0">0</button><button type="button" data-value="2">2</button><button type="button" data-value="3">3</button><button type="button" data-value="4">4</button><button type="button" data-value="8">8</button></div></div>
   <label class="switch"><span>Aftellen voor elke ronde<small>Uit: alleen als je op play drukt</small></span><input type="checkbox" id="setEvery" role="switch"></label>
@@ -276,13 +270,6 @@
     <label class="switch"><span>YouTube-video tonen<small>Uit: je hoort alleen de muziek</small></span><input type="checkbox" id="setVideo" role="switch"></label>
     <div class="field"><span>Inzet van YouTube<small>Als de muziek na de laatste tik te vroeg of te laat komt</small></span><div class="stepper" id="setOffset" data-label="Inzet"></div></div>
   </div>
-  <form method="dialog"><button class="primary wide">Klaar</button></form>
-</dialog>
-
-<dialog id="styleDialog" aria-labelledby="styleHead">
-  <h2 id="styleHead">Kies je stijl</h2>
-  <p class="hint">Vernoemd naar gitaarkleuren. Wisselen kan altijd via Instellingen.</p>
-  <div id="styles" class="stack"></div>
   <form method="dialog"><button class="primary wide">Klaar</button></form>
 </dialog>
 
