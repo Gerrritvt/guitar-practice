@@ -34,7 +34,8 @@ function seed() {
     currentSong: song.id,
     settings: {
       countBeats: 4, countEvery: true, clickVolume: 0.7,
-      ytLatency: 180, ytOffset: 0,
+      ytLatency: 180, ytOffset: 0, showVideo: false,
+      style: null, // null = nog niet gekozen
     },
     trainer: { on: false, from: 0.5, step: 0.05, every: 3, goal: 1 },
     picking: { pattern: 'omhoog', progression: 'am', bpm: 60, sound: true, ramp: false, rampEvery: 4, rampStep: 2, best: {} },

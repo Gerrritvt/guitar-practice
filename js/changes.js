@@ -6,7 +6,8 @@ import { unlock, now, click, keepAwake } from './audio.js';
 import { CHORDS, diagram } from './chords.js';
 
 const cfg = state.changes;
-const LEAD = 3;
+const LEAD = 3; // tikken vooraf
+const TICK = 0.6;
 const LENGTH = 60;
 let timer = null;
 let cancels = [];
@@ -38,16 +39,16 @@ async function start() {
   $('#changeScore').hidden = true;
   $('#changeStart').textContent = 'Stop';
   const t0 = now() + 0.1;
-  const go = t0 + LEAD;
+  const go = t0 + LEAD * TICK;
   const end = go + LENGTH;
-  for (let i = 0; i < LEAD; i++) cancels.push(click(t0 + i, false));
+  for (let i = 0; i < LEAD; i++) cancels.push(click(t0 + i * TICK, false));
   cancels.push(click(go, true), click(end, true), click(end + 0.18, true));
   let last = now();
   timer = setInterval(() => {
     const t = now();
     if (t > go) addTime('changes', Math.min(1, t - Math.max(last, go)));
     last = t;
-    if (t < go) $('#changeClock').textContent = String(Math.ceil(go - t));
+    if (t < go) $('#changeClock').textContent = String(Math.min(LEAD, Math.ceil((go - t) / TICK)));
     else if (t < end) {
       const left = Math.ceil(end - t);
       $('#changeClock').textContent = left === 60 ? '1:00' : `0:${String(left).padStart(2, '0')}`;

@@ -54,6 +54,20 @@ export function click(when, accent = false, level = 1) {
   return () => { env.disconnect(); };
 }
 
+const MAX_TICK = 0.6;
+
+/**
+ * Aftellen dat nooit lang duurt. Is een tel langer dan 0,6 s (traag nummer of
+ * vertraagd), dan vallen de tikken op de halve of kwart tel: nog steeds in de maat,
+ * maar je wacht niet. parts: in hoeveel stukjes een tel natuurlijk uiteenvalt.
+ * accent(i, n): valt tik i van n op een hele tel?
+ */
+export function countIn(beat, parts = 2) {
+  let div = beat > MAX_TICK ? parts : 1;
+  while (beat / div > MAX_TICK) div *= 2;
+  return { tick: beat / div, accent: (i, n) => (div > 1 ? (n - i) % div === 0 : i === 0) };
+}
+
 // --- Snaarklank (Karplus-Strong) -----------------------------------------
 
 export const TUNING = [40, 45, 50, 55, 59, 64]; // MIDI: E A D G B e
@@ -112,7 +126,8 @@ export function pluck(midi, when = now(), level = 0.5) {
 /**
  * Plant stappen vooruit op de audioklok.
  * onStep(step, when) speelt geluid; onVisual(step) komt op het moment dat je het hoort.
- * stepLength() geeft de duur van één stap, elke keer opnieuw zodat het tempo live kan wijzigen.
+ * stepLength(step) geeft de duur van één stap, elke keer opnieuw zodat het tempo live kan wijzigen.
+ * start(lead) begint bij stap -lead: de negatieve stappen zijn het aftellen.
  */
 export class Sequencer {
   constructor({ onStep, onVisual, stepLength }) {
@@ -120,11 +135,11 @@ export class Sequencer {
     this.running = false;
   }
 
-  async start() {
+  async start(lead = 0) {
     await unlock();
     this.stop();
     this.running = true;
-    this.step = 0;
+    this.step = -lead;
     this.next = now() + 0.15;
     this.queue = [];
     this.cancels = [];
@@ -147,7 +162,7 @@ export class Sequencer {
       const cancel = this.onStep(this.step, this.next);
       if (cancel) this.cancels.push(...[].concat(cancel).map((fn) => ({ at: this.next, fn })));
       this.queue.push({ step: this.step, at: toPerf(this.next) });
-      this.next += this.stepLength();
+      this.next += this.stepLength(this.step);
       this.step += 1;
     }
     this.cancels = this.cancels.filter((c) => c.at > now() - 0.05);

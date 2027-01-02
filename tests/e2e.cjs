@@ -1,5 +1,5 @@
 // Draait de app in Chromium en meet wat er echt te horen is.
-// Gebruik: node tests/e2e.cjs   (vereist Playwright)
+// Gebruik: node tests/e2e.cjs [deel van de naam | 1/2]   (vereist Playwright; 1/2 = eerste helft)
 const { chromium } = require('playwright');
 const assert = require('assert');
 const { serve, testSong, recorder, onsets, fakeYouTube } = require('./helpers.cjs');
@@ -11,11 +11,13 @@ let failed = 0;
 (async () => {
   const server = await serve();
   const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
-  const only = process.argv[2];
+  const [, part, parts] = process.argv[2]?.match(/^(\d+)\/(\d+)$/) ?? [];
+  const only = part ? null : process.argv[2];
+  let nr = 0;
 
   // Tests draaien met een paar tegelijk; ze wachten vooral op muziek in echte tijd.
   const queue = [];
-  const test = (name, opts, fn) => { if (!only || name.includes(only)) queue.push(() => run(name, opts, fn)); };
+  const test = (name, opts, fn) => { if (part ? nr++ % parts === part - 1 : !only || name.includes(only)) queue.push(() => run(name, opts, fn)); };
   async function run(name, opts, fn) {
     const ctx = await browser.newContext({ viewport: { width: 412, height: 780 }, hasTouch: true, isMobile: true, serviceWorkers: 'block', permissions: ['microphone'] });
     const page = await ctx.newPage();
@@ -24,7 +26,7 @@ let failed = 0;
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     await page.addInitScript(recorder);
-    if (opts.state) await page.addInitScript((s) => { if (!localStorage.getItem('gitaar-oefenen')) localStorage.setItem('gitaar-oefenen', JSON.stringify(s)); }, opts.state);
+    await page.addInitScript((s) => { if (!localStorage.getItem('gitaar-oefenen')) localStorage.setItem('gitaar-oefenen', JSON.stringify(s)); }, opts.state ?? song());
     await page.route('https://www.youtube.com/iframe_api', (r) => r.fulfill({ contentType: 'text/javascript', body: fakeYouTube(opts.yt) }));
     await page.goto(server.url + (opts.query ?? ''));
     try {
@@ -42,6 +44,7 @@ let failed = 0;
     v: 1, currentSong: 's', log: {},
     songs: [{ id: 's', title: 'Test', source: null, bpm: 120, duration: 0, loop: { start: 2, end: 4 }, rate: 1, sections: [], activeSection: null, ...extra }],
     ...rest,
+    settings: { style: 'lake', ...rest.settings },
   });
   const loadFile = async (page) => {
     await page.setInputFiles('#fileInput', { name: 'test.wav', mimeType: 'audio/wav', buffer: testSong() });
@@ -67,17 +70,28 @@ let failed = 0;
     near(music[1].hz, 500, 5, 'toonhoogte');
   });
 
-  test('bestand 50%: half tempo, zelfde toonhoogte, tikken ook half tempo', { state: song({ rate: 0.5 }) }, async (page) => {
+  test('bestand 50%: half tempo, zelfde toonhoogte, tikken op de halve tel', { state: song({ rate: 0.5 }) }, async (page) => {
     await loadFile(page);
     await page.click('#playButton');
     await sleep(9000);
     const clicks = await heard(page, 'click');
     const music = await heard(page, 'music');
-    near(clicks[1].t - clicks[0].t, 1, 0.005, 'afstand tikken');
-    near(music[0].t - clicks[3].t, 1, 0.03, 'inzet na de laatste tik');
+    for (let i = 1; i < 4; i++) near(clicks[i].t - clicks[i - 1].t, 0.5, 0.005, `afstand tik ${i}`);
+    near(music[0].t - clicks[3].t, 0.5, 0.03, 'inzet na de laatste tik');
+    assert.deepEqual(clicks.slice(0, 4).map((c) => c.hz > 1500), [true, false, true, false], 'hoge tik op de hele tellen');
     near(music[1].t - music[0].t, 1, 0.03, 'afstand piepen');
     near(music[1].hz, 500, 5, 'toonhoogte');
     near(music[1].len, 0.5, 0.08, 'lengte piep');
+  });
+
+  test('traag nummer op half tempo: aftellen blijft kort', { state: song({ bpm: 72, rate: 0.5 }) }, async (page) => {
+    await loadFile(page);
+    await page.click('#playButton');
+    await sleep(3500);
+    const clicks = await heard(page, 'click');
+    const music = await heard(page, 'music');
+    assert.equal(clicks.length, 4);
+    near(music[0].t - clicks[0].t, 4 * 60 / 72 / 0.5 / 4, 0.03, 'vier kwart tellen (was 6,7 s)');
   });
 
   test('zonder aftellen per ronde sluit de herhaling naadloos aan', { state: song({}, { settings: { countEvery: false } }) }, async (page) => {
@@ -192,6 +206,52 @@ let failed = 0;
     near(gaps.at(-1), 4000 + 250, 120, 'laatste ronde: 2 s muziek + 2 s tikken');
   });
 
+  test('YouTube: video blijft uit beeld en komt alleen tevoorschijn als hij op je wacht', { state: song({ source: { type: 'yt', videoId: 'abcdefghijk' } }), yt: { adMs: 5000 } }, async (page) => {
+    await page.waitForSelector('#player:not([hidden])');
+    const look = () => page.evaluate(() => {
+      const v = document.querySelector('#video');
+      const r = v.getBoundingClientRect();
+      return { opacity: getComputedStyle(v).opacity, w: r.width, h: r.height, inView: r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth, inert: v.inert, deck: document.querySelector('.deck').getBoundingClientRect().top };
+    });
+    const hidden = await look();
+    assert.equal(hidden.opacity, '0');
+    assert(hidden.inert && hidden.inView && hidden.w >= 200 && hidden.h >= 200, 'speler bestaat nog, op ware grootte binnen het scherm');
+    assert(hidden.deck < 80, 'video neemt geen plek in');
+    await page.click('#playButton');
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('#video')).opacity === '1', null, { timeout: 5000 });
+    assert.equal((await look()).inert, false, 'aan te tikken');
+    await page.waitForFunction(() => document.querySelector('.count'), null, { timeout: 4000 });
+    assert.equal((await look()).opacity, '0', 'weer weg zodra het aftellen begint');
+    await page.click('#playButton');
+    await page.click('#settingsButton');
+    await page.click('#setVideo');
+    await page.click('#settingsDialog .primary');
+    assert.equal((await look()).opacity, '1', 'aan te zetten bij de instellingen');
+  });
+
+  test('stijl: eerste keer kiezen, blijft bewaard, later te wisselen', { state: song({}, { settings: { style: null } }) }, async (page) => {
+    const bg = () => page.evaluate(() => [document.documentElement.dataset.style, getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(), document.querySelector('meta[name=theme-color]').content].join());
+    await page.waitForSelector('#styleDialog[open]');
+    const seen = new Set();
+    for (const s of ['lake', 'sunburst', 'fiesta']) {
+      await page.click(`.style-card[data-style=${s}]`);
+      assert.equal(await page.locator('.style-card[aria-pressed=true]').count(), 1);
+      seen.add(await bg());
+    }
+    assert.equal(seen.size, 3);
+    await page.click('#styleDialog .primary');
+    await sleep(400);
+    await page.reload();
+    await page.waitForSelector('#chooser:not([hidden])');
+    assert.match(await bg(), /^fiesta/);
+    assert.equal(await page.locator('#styleDialog[open]').count(), 0, 'niet opnieuw vragen');
+    await page.click('#settingsButton');
+    assert.equal(await text(page, '#styleName'), 'Fiesta');
+    await page.click('#styleButton');
+    await page.click('.style-card[data-style=sunburst]');
+    assert.match(await bg(), /^sunburst/);
+  });
+
   test('YouTube die 0,85x weigert valt terug op vaste standen', { state: song({ source: { type: 'yt', videoId: 'abcdefghijk' } }), yt: { coarse: true } }, async (page) => {
     await page.waitForSelector('#player:not([hidden])');
     await page.click('#playButton');
@@ -243,6 +303,38 @@ let failed = 0;
     await page.click('#pickStart');
     await page.click('#pickDone');
     assert.match(await text(page, '#pickBest'), /200 bpm/);
+  });
+
+  test('tokkelen in traag tempo: kort aftellen', { state: song({}, { picking: { bpm: 40, sound: false, pattern: 'omhoog' } }) }, async (page) => {
+    await page.click('.tabs a[href="#oefeningen"]');
+    await page.click('#pickStart');
+    await sleep(3600);
+    assert.equal(await text(page, '#pickStart'), 'Stop');
+    const clicks = await heard(page, 'click');
+    for (let i = 1; i < 5; i++) near(clicks[i].t - clicks[i - 1].t, 0.375, 0.005, `tik ${i}`);
+    near(clicks[5].t - clicks[4].t, 1.5, 0.005, 'daarna het echte tempo');
+  });
+
+  test('tokkelen in zesachtsten: aftellen op de achtsten', { state: song({}, { picking: { bpm: 60, sound: false, pattern: 'opneer' } }) }, async (page) => {
+    await page.click('.tabs a[href="#oefeningen"]');
+    await page.click('#pickStart');
+    await sleep(3600);
+    const clicks = await heard(page, 'click');
+    for (let i = 1; i < 7; i++) near(clicks[i].t - clicks[i - 1].t, 1 / 3, 0.005, `tik ${i}`);
+    near(clicks[7].t - clicks[6].t, 1, 0.005, 'daarna het echte tempo');
+  });
+
+  test('akkoordwissels: drie vlotte tikken vooraf', {}, async (page) => {
+    await page.click('.tabs a[href="#oefeningen"]');
+    await page.click('[data-pane="wissels"]');
+    await page.click('#changeStart');
+    await sleep(700);
+    assert.match(await text(page, '#changeClock'), /^[23]$/);
+    await sleep(1700);
+    assert.match(await text(page, '#changeClock'), /^(1:00|0:59)$/);
+    const clicks = await heard(page, 'click');
+    assert.equal(clicks.length, 4);
+    for (let i = 1; i < 4; i++) near(clicks[i].t - clicks[i - 1].t, 0.6, 0.005, `tik ${i}`);
   });
 
   test('metronoom loopt gelijkmatig', { state: song({}, { metronome: { bpm: 120, beats: 3, sub: 1 } }) }, async (page) => {

@@ -2,7 +2,7 @@
 
 import { $, el, svg, stepper, toast } from './ui.js';
 import { state, save, addTime } from './store.js';
-import { Sequencer, click, pluck } from './audio.js';
+import { Sequencer, click, countIn, pluck } from './audio.js';
 import { CHORDS, STRING_NAMES, diagram, noteOn } from './chords.js';
 
 // D = duim op de basnoot, d = duim op de tweede bassnaar, W/M/R = wijs-, middel-, ringvinger.
@@ -40,15 +40,27 @@ function stringFor(ch, chord) {
   return FINGER_STRING[ch];
 }
 
+const perBeat = () => pattern().steps.length / pattern().beats;
+const lead = () => countIn(60 / cfg.bpm, perBeat());
+let leadTicks = 4;
+
+function start() {
+  const { tick } = lead();
+  // In zesachtsten tellen we een halve of hele maat af, anders vier tikken.
+  const sixEight = perBeat() === 3 && tick < 60 / cfg.bpm;
+  leadTicks = sixEight ? (tick > 0.4 ? 3 : 6) : 4;
+  seq.start(leadTicks);
+}
+
 const seq = new Sequencer({
-  stepLength: () => (60 / cfg.bpm) * (pattern().beats / pattern().steps.length),
+  stepLength: (step) => (step < 0 ? lead().tick : 60 / cfg.bpm / perBeat()),
   onStep(step, when) {
-    const { steps, beats } = pattern();
+    if (step < 0) return click(when, lead().accent(step + leadTicks, leadTicks));
+    const { steps } = pattern();
     const i = step % steps.length;
-    const bar = Math.floor(step / steps.length) - 1; // de eerste maat is aftellen
+    const bar = Math.floor(step / steps.length);
     const cancels = [];
-    if (i % (steps.length / beats) === 0) cancels.push(click(when, i === 0, bar < 0 ? 1 : 0.5));
-    if (bar < 0) return cancels;
+    if (i % perBeat() === 0) cancels.push(click(when, i === 0, 0.5));
     if (cfg.ramp && i === 0 && bar > 0 && bar % cfg.rampEvery === 0) cfg.bpm = Math.min(MAX_BPM, cfg.bpm + cfg.rampStep);
     if (cfg.sound) {
       const chord = chordAt(bar);
@@ -57,17 +69,18 @@ const seq = new Sequencer({
     return cancels;
   },
   onVisual(step) {
-    const { steps, beats } = pattern();
-    const i = step % steps.length;
-    const bar = Math.floor(step / steps.length) - 1;
-    if (i === 0) {
-      showChord(Math.max(0, bar));
-      renderBpm();
+    addTime('picking', this.stepLength(step));
+    if (step < 0) {
+      $('#pickStart').textContent = `Tel ${step + leadTicks + 1}…`;
+      return;
     }
-    columns.forEach((c, k) => c.classList.toggle('on', bar >= 0 && k === i));
-    if (bar < 0) $('#pickStart').textContent = `Tel ${Math.floor(i / (steps.length / beats)) + 1}…`;
-    else if (i === 0) $('#pickStart').textContent = 'Stop';
-    addTime('picking', this.stepLength());
+    const i = step % pattern().steps.length;
+    if (i === 0) {
+      showChord(Math.floor(step / pattern().steps.length));
+      renderBpm();
+      $('#pickStart').textContent = 'Stop';
+    }
+    columns.forEach((c, k) => c.classList.toggle('on', k === i));
   },
 });
 
@@ -86,7 +99,7 @@ function showChord(bar) {
 }
 
 function drawGrid(chord) {
-  const { steps, beats } = pattern();
+  const { steps } = pattern();
   const left = 26;
   const w = (360 - left - 6) / steps.length;
   const y = (s) => 20 + (5 - s) * 22;
@@ -94,7 +107,6 @@ function drawGrid(chord) {
     svg('text', { class: 'side', x: 12, y: y(s) + 4 }, n),
     svg('line', { class: 'line', x1: left, x2: 356, y1: y(s), y2: y(s) }),
   ]);
-  const perBeat = steps.length / beats;
   columns = steps.map((step, i) => {
     const cx = left + w * (i + 0.5);
     return svg('g', { class: 'col' },
@@ -103,7 +115,7 @@ function drawGrid(chord) {
         const s = stringFor(ch, chord);
         return [svg('circle', { cx, cy: y(s), r: 10.5 }), svg('text', { class: 'f', x: cx, y: y(s) + 4.5 }, ch.toUpperCase())];
       }),
-      svg('text', { class: 'beat', x: cx, y: 162 }, i % perBeat === 0 ? String(i / perBeat + 1) : '·'));
+      svg('text', { class: 'beat', x: cx, y: 162 }, i % perBeat() === 0 ? String(i / perBeat() + 1) : '·'));
   });
   $('#pickGrid').replaceChildren(svg('svg', { viewBox: '0 0 360 170', role: 'img', 'aria-label': `Patroon ${pattern().name}` }, lines, columns));
 }
@@ -141,7 +153,7 @@ export function initPicking() {
       cfg[key] = e.target.value;
       save();
       render();
-      if (was) seq.start();
+      if (was) start();
     });
   };
   fill('#pickPattern', PATTERNS, (k) => PATTERNS[k].name, 'pattern');
@@ -153,7 +165,7 @@ export function initPicking() {
     $(sel).checked = cfg[key];
     $(sel).addEventListener('change', (e) => { cfg[key] = e.target.checked; save(); });
   }
-  $('#pickStart').addEventListener('click', () => { if (seq.running) stopPicking(); else seq.start(); });
+  $('#pickStart').addEventListener('click', () => { if (seq.running) stopPicking(); else start(); });
   $('#pickDone').addEventListener('click', () => {
     cfg.best[cfg.pattern] = Math.max(cfg.best[cfg.pattern] ?? 0, cfg.bpm);
     save();

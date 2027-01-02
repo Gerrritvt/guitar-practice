@@ -6,12 +6,14 @@ import { setClickVolume, tapTempo } from './audio.js';
 import { FileSource, YouTubeSource, parseYouTube } from './sources.js';
 import { Looper, MIN_LOOP, nextRate } from './looper.js';
 import { Timeline } from './timeline.js';
+import { openStyles } from './style.js';
 
 let song = currentSong();
 let source = null;
 let cursor = null; // speelkop als er niets speelt
 let opening = 0;
 let refreshers = [];
+let needVideo = false; // YouTube laadt te lang of toont reclame: laat de video even zien
 
 const section = () => song.sections.find((s) => s.id === song.activeSection) ?? null;
 const bpm = () => section()?.bpm ?? song.bpm;
@@ -67,6 +69,18 @@ function show({ chooser = false, video = false, player = false, loading = '' }) 
   $('#loading').hidden = !loading;
   $('#loading').textContent = loading;
   if (!video) $('#video').replaceChildren();
+  needVideo = false;
+  renderVideo();
+}
+
+/**
+ * De video speelt alleen het geluid en blijft uit beeld. Hij moet wel bestaan en
+ * binnen het scherm liggen, anders knijpt de browser hem af; vandaar niet `hidden`.
+ */
+function renderVideo() {
+  const tucked = !state.settings.showVideo && !needVideo;
+  $('#video').classList.toggle('tucked', tucked);
+  $('#video').inert = tucked;
 }
 
 function showChooser(error = '') {
@@ -86,7 +100,7 @@ async function openSource() {
   try {
     let opened;
     if (src.type === 'yt') {
-      show({ video: true, loading: 'Video wordt geladen…' });
+      show({ video: true, loading: 'Nummer wordt geladen…' });
       opened = await YouTubeSource.open(src.videoId, $('#video'));
     } else {
       show({ loading: 'Nummer wordt ingelezen…' });
@@ -338,10 +352,21 @@ export function stopSong() {
 export function initSong() {
   const on = (sel, fn, ev = 'click') => $(sel).addEventListener(ev, fn);
 
-  looper.addEventListener('phase', () => { renderPhase(); renderStatus(); draw(); });
+  looper.addEventListener('phase', () => {
+    if (needVideo && looper.phase !== 'loading') { needVideo = false; renderVideo(); }
+    renderPhase();
+    renderStatus();
+    draw();
+  });
   looper.addEventListener('rate', (e) => setRate(e.detail, true));
   looper.addEventListener('rep', addRep);
-  looper.addEventListener('slow', () => toast('YouTube laadt nog of toont reclame. Gebeurt er niets? Tik één keer op de video.', 6000));
+  looper.addEventListener('slow', () => {
+    if (looper.phase !== 'loading') return;
+    needVideo = true;
+    renderVideo();
+    scrollTo({ top: 0, behavior: 'smooth' });
+    toast('YouTube laadt nog of toont reclame. Gebeurt er niets? Tik één keer op de video.', 6000);
+  });
 
   // Tijdens het spelen elke beeldverversing tekenen en de oefentijd bijhouden.
   let last = performance.now();
@@ -481,7 +506,10 @@ export function initSong() {
 
   // Instellingen
   const st = state.settings;
-  on('#settingsButton', () => { $('#setOffsetRow').hidden = song.source?.type !== 'yt'; $('#settingsDialog').showModal(); });
+  on('#settingsButton', () => { $('#setYouTube').hidden = song.source?.type !== 'yt'; $('#settingsDialog').showModal(); });
+  on('#styleButton', () => { $('#settingsDialog').close(); openStyles(); });
+  $('#setVideo').checked = st.showVideo;
+  on('#setVideo', (e) => { st.showVideo = e.target.checked; renderVideo(); save(); }, 'change');
   choices($('#setCount'), { get: () => st.countBeats, set: (v) => { st.countBeats = Number(v); looper.timingChanged(); save(); } });
   $('#setEvery').checked = st.countEvery;
   on('#setEvery', (e) => { st.countEvery = e.target.checked; save(); }, 'change');

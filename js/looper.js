@@ -3,7 +3,7 @@
 // phase: idle | loading | countin | playing | listening
 // Events: 'phase', 'rate', 'rep', 'slow'
 
-import { now, unlock, click, keepAwake } from './audio.js';
+import { now, unlock, click, countIn, keepAwake } from './audio.js';
 
 export const MIN_LOOP = 0.5;
 
@@ -109,14 +109,14 @@ export class Looper extends EventTarget {
   #begin(t0, first) {
     const { loop, rate, bpm, countBeats, countEvery } = this.cfg();
     const n = first || countEvery ? countBeats : 0;
-    const beat = 60 / (bpm * rate);
+    const { tick, accent } = countIn(60 / (bpm * rate));
     this.#cancelClicks();
     for (let i = 0; i < n; i++) {
-      const at = t0 + i * beat;
+      const at = t0 + i * tick;
       if (at < now() - 0.01) continue; // al geklonken
-      this.clicks.push({ at, cancel: click(at, i === 0) });
+      this.clicks.push({ at, cancel: click(at, accent(i, n)) });
     }
-    this.plan = { t0, n, beat, startT: t0 + n * beat, start: loop.start, first };
+    this.plan = { t0, n, tick, startT: t0 + n * tick, start: loop.start, first };
     this.videoEnded = false;
     this.source.startAt(this.plan.startT, { start: loop.start, end: loop.end, rate });
     this.#updatePhase();
@@ -129,11 +129,11 @@ export class Looper extends EventTarget {
     else if (t >= this.plan.t0 || this.plan.first) this.#setPhase('countin');
   }
 
-  /** Welke tel van het aftellen klinkt nu? 0 = nog niet begonnen, null = niet aan het aftellen. */
+  /** Welke tik van het aftellen klinkt nu? 0 = nog niet begonnen, null = niet aan het aftellen. */
   countBeat() {
     const p = this.plan;
     if (!p || this.phase !== 'countin') return null;
-    return Math.max(0, Math.min(p.n, Math.floor((now() - p.t0) / p.beat) + 1));
+    return Math.max(0, Math.min(p.n, Math.floor((now() - p.t0) / p.tick) + 1));
   }
 
   #loopTimer() {
